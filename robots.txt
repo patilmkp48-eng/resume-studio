@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://patilmkp48-eng.github.io/resume-studio/sitemap.xml
