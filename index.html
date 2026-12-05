@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resume Studio — Free Resume Builder</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- ============ HERO / LANDING HEADER ============ -->
+  <header class="app-header">
+    <div class="brand">
+      <span class="brand-logo">RS</span>
+      <div>
+        <div class="brand-name">Resume Studio</div>
+        <div class="brand-sub">Fill your details · Pick a design · Download PDF</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <label class="select-wrap">
+        <span class="sr-only">Your education level</span>
+        <select id="profileSelect" title="Your education level"></select>
+      </label>
+      <label class="select-wrap">
+        <span class="sr-only">Saved resumes</span>
+        <select id="resumeSelect" title="Your saved resumes"></select>
+      </label>
+      <button id="newResumeBtn" class="btn">New</button>
+      <button id="saveBtn" class="btn">Save</button>
+      <button id="exportBtn" class="btn">Export</button>
+      <button id="importBtn" class="btn">Import</button>
+      <input type="file" id="importFile" accept="application/json" hidden />
+      <button id="templateBtn" class="btn btn-accent">Designs (288)</button>
+      <button id="downloadBtn" class="btn btn-primary">Download PDF</button>
+    </div>
+  </header>
+
+  <!-- ============ AD: TOP BANNER ============ -->
+  <div class="ad-slot ad-top" data-ad="top">
+    <div class="ad-inner"></div>
+  </div>
+
+  <!-- ============ MAIN ============ -->
+  <main class="app-body">
+    <!-- Editor -->
+    <section class="editor-pane" id="editorPane">
+      <div class="pane-head">
+        <h2>Your Details</h2>
+        <button id="collapseEditor" class="icon-btn" title="Hide / show editor">⇤</button>
+      </div>
+      <div id="formContainer" class="form-container"></div>
+      <!-- AD: EDITOR BANNER -->
+      <div class="ad-slot ad-editor" data-ad="editor">
+        <div class="ad-inner"></div>
+      </div>
+    </section>
+
+    <div class="drag-handle" id="dragHandle" title="Drag to resize"></div>
+
+    <!-- Preview -->
+    <section class="preview-pane">
+      <div class="preview-toolbar">
+        <div class="pt-left">
+          <strong id="currentTemplateName">Classic Navy</strong>
+          <span class="pt-sep">·</span>
+          <button id="prevTpl" class="icon-btn" title="Previous design">‹</button>
+          <button id="nextTpl" class="icon-btn" title="Next design">›</button>
+        </div>
+        <div class="pt-right">
+          <button id="view3dBtn" class="btn btn-sm btn-3d" title="Toggle interactive 3D preview">3D View</button>
+          <button id="fitBtn" class="btn btn-sm">Fit</button>
+          <button id="zoomOut" class="icon-btn">−</button>
+          <span id="zoomLevel">100%</span>
+          <button id="zoomIn" class="icon-btn">+</button>
+        </div>
+      </div>
+      <div class="preview-scroll" id="previewScroll">
+        <div class="preview-pagewrap">
+          <div id="preview" class="preview-page"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ TEMPLATE GALLERY MODAL ============ -->
+  <div id="templateModal" class="modal" aria-hidden="true">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2>Choose a Design <span id="tplCount" class="pill">100</span></h2>
+        <button class="icon-btn" data-close>✕</button>
+      </div>
+      <div class="modal-filters">
+        <input type="search" id="tplSearch" placeholder="Search designs (e.g. academic, sidebar, navy)…" />
+        <div id="tplCategories" class="chips"></div>
+      </div>
+      <div id="tplGrid" class="tpl-grid" role="region" aria-label="Resume design options" tabindex="0"></div>
+      <!-- AD: GALLERY BANNER -->
+      <div class="ad-slot ad-gallery" data-ad="gallery">
+        <div class="ad-inner"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ LEVEL ONBOARDING MODAL ============ -->
+  <div id="levelModal" class="modal" aria-hidden="true">
+    <div class="modal-backdrop"></div>
+    <div class="modal-panel level-panel">
+      <div class="level-intro">
+        <h2>Welcome! What best describes you?</h2>
+        <p>Pick your level and we'll set up the right resume for you automatically — you just fill in your details.</p>
+      </div>
+      <div id="levelGrid" class="level-grid"></div>
+      <div class="level-foot">
+        <button id="levelBlank" class="btn btn-ghost">Start with a blank resume</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ TOAST ============ -->
+  <div id="toast" class="toast"></div>
+
+  <!-- ============ PRINT AREA (PDF output) ============ -->
+  <div id="printArea" class="print-area" aria-hidden="true"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/templates.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/ads.js"></script>
+</body>
+</html>
