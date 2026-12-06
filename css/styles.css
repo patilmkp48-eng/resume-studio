@@ -119,8 +119,6 @@ body {
 .ad-inner .ad-frame, .ad-inner .ad-frame iframe { max-width: 100%; }
 .ad-top { background: #f4f6fb; border-bottom: 1px solid var(--line); }
 .ad-top .ad-inner { min-height: 90px; padding: 6px 0; }
-.ad-editor { background: #f7f9fc; border-top: 1px solid var(--line); padding: 8px 10px; }
-.ad-editor .ad-inner { min-height: 90px; }
 .ad-gallery { background: #fff; border-top: 1px solid var(--line); padding: 6px 10px; }
 .ad-gallery .ad-inner { min-height: 50px; }
 

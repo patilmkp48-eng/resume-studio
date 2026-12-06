@@ -38,7 +38,7 @@ const ADS_CONFIG = {
 
 (function () {
   const cfg = ADS_CONFIG;
-  const PLACEMENTS = ["top", "editor", "gallery"];
+  const PLACEMENTS = ["top", "gallery"];
   const mountedPlacements = new Set();
   let adsenseLoaderAdded = false;
 
