@@ -12,14 +12,14 @@
 
    ── Adsterra ──
      network: "adsterra"
-     keys:    
-       - "top"     = Banner 728x90 (डेस्कटॉप) / 320x50 (मोबाईल)
+     keys:
+       - "top"     = Banner 728x90
        - "editor"  = Banner 300x250
        - "gallery" = Banner 320x50
    ============================================================ */
 const ADS_CONFIG = {
   enabled: true,                 // false केल्यास सगळ्या जाहिराती बंद
-  network: "adsense",            // "adsense" किंवा "adsterra"
+  network: "adsterra",           // "adsense" किंवा "adsterra"
 
   adsense: {
     client: "",                  // उदा. "ca-pub-1234567890123456"
@@ -27,14 +27,19 @@ const ADS_CONFIG = {
   },
 
   adsterra: {
-    host: "www.highperformanceformat.com",
-    keys: { top: "", editor: "", gallery: "" }
+    scriptBase: "https://bauval.org/22/",
+    keys: {
+      top: "a196f31b6d5eb23c9b75206ac00bff8a",
+      editor: "0d953135dfdd5f95432d7445763bf67e",
+      gallery: "ccc0f8c22fc0ba4f453b5a7a310c5fe0"
+    }
   }
 };
 
 (function () {
   const cfg = ADS_CONFIG;
   const PLACEMENTS = ["top", "editor", "gallery"];
+  const mountedPlacements = new Set();
   let adsenseLoaderAdded = false;
 
   /* खालील तीन जागांसाठी वेगवेगळे banner आकार */
@@ -43,6 +48,7 @@ const ADS_CONFIG = {
     editor: { width: 300, height: 250 },
     gallery: { width: 320, height: 50 }
   };
+  let adsterraQueue = Promise.resolve(true);
 
   const validAdsense = () => /^ca-pub-\d{6,}$/.test((cfg.adsense.client || "").trim());
   const validAdsterra = () => !!(cfg.adsterra.keys && Object.values(cfg.adsterra.keys).some(Boolean));
@@ -78,39 +84,52 @@ const ADS_CONFIG = {
     const key = ((cfg.adsterra.keys && cfg.adsterra.keys[name]) || "").trim();
     if (!key) return false;
     const size = ADSTERRA_SIZES[name] || { width: 728, height: 90 };
-    // प्रत्येक banner वेगळ्या iframe मध्ये — कारण Adsterra चा atOptions
-    // global असतो, एकाच पानावर अनेक banners असल्यास key मिसळते.
-    const doc =
-      '<!doctype html><html><head><meta charset="utf-8">' +
-      '<style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}</style></head><body>' +
-      '<script type="text/javascript">atOptions={"key":"' + key + '","format":"iframe","height":' +
-      size.height + ',"width":' + size.width + ',"params":{}};<\/script>' +
-      '<script type="text/javascript" src="https://' + cfg.adsterra.host + '/' + key + '/invoke.js"><\/script>' +
-      '</body></html>';
+    // Adsterra uses the page-level atOptions global, so load each unit in order.
+    adsterraQueue = adsterraQueue.then(() => new Promise((resolve) => {
+      const script = document.createElement("script");
+      let settled = false;
+      const finish = (loaded) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timeout);
+        if (!loaded) script.remove();
+        resolve(loaded);
+      };
+      const timeout = window.setTimeout(() => finish(false), 15000);
 
-    const frame = document.createElement("iframe");
-    frame.className = "ad-frame";
-    frame.title = "Advertisement";
-    frame.setAttribute("scrolling", "no");
-    frame.setAttribute("frameborder", "0");
-    frame.style.width = size.width + "px";
-    frame.style.height = size.height + "px";
-    frame.srcdoc = doc;
-    inner.appendChild(frame);
-    return true;
+      window.atOptions = {
+        key: key,
+        format: "iframe",
+        height: size.height,
+        width: size.width,
+        params: {}
+      };
+      script.type = "text/javascript";
+      script.setAttribute("data-cfasync", "false");
+      script.onload = () => finish(true);
+      script.onerror = () => finish(false);
+      script.src = cfg.adsterra.scriptBase + encodeURIComponent(key);
+      inner.appendChild(script);
+    }));
+    return adsterraQueue;
   }
 
-  function mount(name) {
+  async function mount(name) {
     const slot = document.querySelector('.ad-slot[data-ad="' + name + '"]');
-    if (!slot) return;
+    if (!slot || mountedPlacements.has(name)) return;
     const inner = slot.querySelector(".ad-inner");
     if (!inner) return;
 
     let ok = false;
     if (cfg.network === "adsense") ok = validAdsense() && renderAdsense(inner, name);
-    else if (cfg.network === "adsterra") ok = validAdsterra() && renderAdsterra(inner, name);
+    else if (cfg.network === "adsterra" && validAdsterra()) {
+      ok = await renderAdsterra(inner, name);
+    }
     if (!ok) inner.remove();
-    slot.classList.toggle("is-on", ok);
+    else {
+      mountedPlacements.add(name);
+      slot.classList.add("is-on");
+    }
   }
 
   /* वरचा banner किती उंच आहे ते मोजून layout adjust करतो,
@@ -121,15 +140,21 @@ const ADS_CONFIG = {
     document.documentElement.style.setProperty("--ad-h", h + "px");
   }
 
-  function init() {
+  async function init() {
     if (!cfg.enabled) return;
-    PLACEMENTS.forEach(mount);
+    await Promise.all(PLACEMENTS.filter(name => name !== "gallery").map(mount));
     syncTopHeight();
     const top = document.querySelector('.ad-slot[data-ad="top"]');
     if (top && "ResizeObserver" in window) {
       new ResizeObserver(syncTopHeight).observe(top);
     } else {
       window.addEventListener("resize", syncTopHeight);
+    }
+    const galleryModal = document.querySelector("#templateModal");
+    if (galleryModal && "MutationObserver" in window) {
+      new MutationObserver(() => {
+        if (galleryModal.classList.contains("open")) mount("gallery");
+      }).observe(galleryModal, { attributes: true, attributeFilter: ["class"] });
     }
   }
 
