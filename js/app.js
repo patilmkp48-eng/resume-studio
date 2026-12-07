@@ -221,12 +221,15 @@ function renderPreview() {
 
 function applyZoom() {
   const s = state.zoom;
-  preview.style.transformOrigin = "top center";
-  const tilt = state.view3d ? ` rotateX(${state.rx.toFixed(2)}deg) rotateY(${state.ry.toFixed(2)}deg)` : "";
-  preview.style.transform = `scale(${s})${tilt}`;
-  // reserve scaled height so scrolling works with the transform
-  const h = preview.offsetHeight;
-  previewPagewrap.style.height = h ? h * s + "px" : "auto";
+  const w = preview.offsetWidth || 794;
+  const h = preview.offsetHeight || 1123;
+  preview.style.transformOrigin = "top left";
+  preview.style.transform = `scale(${s})`;
+  previewPagewrap.style.width = Math.ceil(w * s) + "px";
+  previewPagewrap.style.height = Math.ceil(h * s) + "px";
+  previewPagewrap.style.transform = state.view3d
+    ? `perspective(1600px) rotateX(${state.rx.toFixed(2)}deg) rotateY(${state.ry.toFixed(2)}deg)`
+    : "";
 }
 
 function toggle3dView() {
@@ -250,8 +253,11 @@ function setZoom(z) {
   applyZoom();
 }
 function fitZoom() {
-  const avail = previewScroll.clientWidth - 60;
-  setZoom(Math.min(1.2, avail / 794));
+  if (!previewScroll.clientWidth) return;
+  const pad = window.innerWidth <= 820 ? 20 : 60;
+  const avail = Math.max(200, previewScroll.clientWidth - pad);
+  const w = preview.offsetWidth || 794;
+  setZoom(Math.min(1.2, avail / w));
 }
 
 /* ============================================================
@@ -505,8 +511,60 @@ function bind() {
     if (head) { head.parentElement.classList.toggle("collapsed"); return; }
   }, true);
 
+  const isMobile = () => window.innerWidth <= 820;
+  const headerActions = $("headerActions");
+  const mobileMenuBackdrop = $("mobileMenuBackdrop");
+  const mobileMenuBtn = $("mobileMenuBtn");
+
+  function closeMobileMenu() {
+    headerActions?.classList.remove("open");
+    mobileMenuBackdrop?.classList.remove("open");
+    mobileMenuBackdrop?.setAttribute("aria-hidden", "true");
+    mobileMenuBtn?.setAttribute("aria-expanded", "false");
+  }
+  function openMobileMenu() {
+    headerActions?.classList.add("open");
+    mobileMenuBackdrop?.classList.add("open");
+    mobileMenuBackdrop?.setAttribute("aria-hidden", "false");
+    mobileMenuBtn?.setAttribute("aria-expanded", "true");
+  }
+  function setMobileTab(tab) {
+    closeMobileMenu();
+    if (tab === "edit") {
+      document.body.classList.remove("mobile-preview-mode");
+      $("navEditBtn")?.classList.add("active");
+      $("navPreviewBtn")?.classList.remove("active");
+    } else if (tab === "preview") {
+      document.body.classList.add("mobile-preview-mode");
+      $("navPreviewBtn")?.classList.add("active");
+      $("navEditBtn")?.classList.remove("active");
+      requestAnimationFrame(() => {
+        renderPreview();
+        fitZoom();
+      });
+    } else if (tab === "designs") {
+      openGallery();
+    } else if (tab === "pdf") {
+      downloadPDF();
+    }
+  }
+
+  mobileMenuBtn?.addEventListener("click", () => {
+    if (headerActions?.classList.contains("open")) closeMobileMenu();
+    else openMobileMenu();
+  });
+  $("mobileMenuClose")?.addEventListener("click", closeMobileMenu);
+  mobileMenuBackdrop?.addEventListener("click", closeMobileMenu);
+  $("mobileQuickSaveBtn")?.addEventListener("click", () => {
+    updateCurrentName(); saveStore(); refreshResumeSelect(); toast("Saved");
+  });
+  $("mobileToPreviewBtn")?.addEventListener("click", () => setMobileTab("preview"));
+  document.querySelectorAll(".mobile-nav-btn").forEach((btn) => {
+    btn.addEventListener("click", () => setMobileTab(btn.dataset.mobileTab));
+  });
+
   // gallery
-  $("templateBtn").addEventListener("click", openGallery);
+  $("templateBtn").addEventListener("click", () => { closeMobileMenu(); openGallery(); });
   tplGrid.addEventListener("scroll", () => {
     if (tplGrid.scrollTop + tplGrid.clientHeight >= tplGrid.scrollHeight - 220) {
       appendGalleryBatch(galleryBuildId);
@@ -521,16 +579,20 @@ function bind() {
       const id = card.dataset.tpl;
       selectTemplate(id);
       closeGallery();
+      if (isMobile()) setMobileTab("preview");
       toast("Design applied");
     }
   });
   tplSearch.addEventListener("input", buildGallery);
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeGallery();
+    if (e.key === "Escape") {
+      closeGallery();
+      closeMobileMenu();
+    }
   });
 
   // education level
-  profileSelect.addEventListener("change", () => setProfile(profileSelect.value));
+  profileSelect.addEventListener("change", () => { setProfile(profileSelect.value); closeMobileMenu(); });
   levelModal.addEventListener("click", (e) => {
     const card = e.target.closest("[data-level]");
     if (card) {
@@ -567,16 +629,16 @@ function bind() {
   $("zoomIn").addEventListener("click", () => setZoom(state.zoom + 0.1));
   $("zoomOut").addEventListener("click", () => setZoom(state.zoom - 0.1));
   $("fitBtn").addEventListener("click", fitZoom);
-  $("downloadBtn").addEventListener("click", downloadPDF);
-  $("exportBtn").addEventListener("click", exportJSON);
-  $("importBtn").addEventListener("click", () => $("importFile").click());
+  $("downloadBtn").addEventListener("click", () => { closeMobileMenu(); downloadPDF(); });
+  $("exportBtn").addEventListener("click", () => { closeMobileMenu(); exportJSON(); });
+  $("importBtn").addEventListener("click", () => { closeMobileMenu(); $("importFile").click(); });
   $("importFile").addEventListener("change", (e) => {
     if (e.target.files[0]) importJSON(e.target.files[0]);
     e.target.value = "";
   });
-  $("newResumeBtn").addEventListener("click", newResume);
-  $("saveBtn").addEventListener("click", () => { updateCurrentName(); saveStore(); refreshResumeSelect(); toast("Saved"); });
-  resumeSelect.addEventListener("change", () => { saveStore(); setCurrent(resumeSelect.value); });
+  $("newResumeBtn").addEventListener("click", () => { closeMobileMenu(); newResume(); });
+  $("saveBtn").addEventListener("click", () => { updateCurrentName(); saveStore(); refreshResumeSelect(); closeMobileMenu(); toast("Saved"); });
+  resumeSelect.addEventListener("change", () => { saveStore(); setCurrent(resumeSelect.value); closeMobileMenu(); });
   $("collapseEditor").addEventListener("click", () => {
     editorPane.classList.toggle("collapsed");
     setTimeout(applyZoom, 260);
@@ -592,7 +654,11 @@ function bind() {
     editorPane.style.width = w + "px";
   });
   window.addEventListener("mouseup", () => { if (dragging) { dragging = false; handle.classList.remove("active"); document.body.style.cursor = ""; applyZoom(); } });
-  window.addEventListener("resize", applyZoom);
+  window.addEventListener("resize", () => {
+    if (!isMobile()) closeMobileMenu();
+    if (isMobile() && document.body.classList.contains("mobile-preview-mode")) fitZoom();
+    else applyZoom();
+  });
 }
 
 /* ============================================================
