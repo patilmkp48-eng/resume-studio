@@ -422,7 +422,7 @@ function importJSON(file) {
   reader.readAsText(file);
 }
 
-function downloadPDF() {
+function runPrintPDF() {
   const tpl = getTpl(cur().templateId);
   const prof = getProfile(cur().profile);
   const prevTitle = document.title;
@@ -441,6 +441,30 @@ function downloadPDF() {
     window.print();
     setTimeout(restore, 1000);
   }, 60);
+}
+
+function openPdfReadyModal() {
+  const m = $("pdfReadyModal");
+  if (!m) { runPrintPDF(); return; }
+  m.classList.add("open");
+  m.setAttribute("aria-hidden", "false");
+}
+function closePdfReadyModal() {
+  const m = $("pdfReadyModal");
+  if (!m) return;
+  m.classList.remove("open");
+  m.setAttribute("aria-hidden", "true");
+}
+
+function downloadPDF() {
+  const openedAd = window.ResumeAds && typeof window.ResumeAds.triggerDownloadAd === "function"
+    ? window.ResumeAds.triggerDownloadAd()
+    : false;
+  if (openedAd) {
+    openPdfReadyModal();
+    return;
+  }
+  runPrintPDF();
 }
 
 let toastTimer = null;
@@ -584,10 +608,18 @@ function bind() {
     }
   });
   tplSearch.addEventListener("input", buildGallery);
+  $("pdfReadyModal")?.addEventListener("click", (e) => {
+    if (e.target.closest("[data-close-pdf]")) closePdfReadyModal();
+  });
+  $("confirmPdfBtn")?.addEventListener("click", () => {
+    closePdfReadyModal();
+    runPrintPDF();
+  });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       closeGallery();
       closeMobileMenu();
+      closePdfReadyModal();
     }
   });
 

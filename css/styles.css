@@ -369,6 +369,23 @@ body {
 .btn-ghost { background: #eef2fb; color: var(--brand); border-color: var(--line); }
 .btn-ghost:hover { background: #e2e9fa; }
 
+/* ---------------- PDF Ready Modal ---------------- */
+.modal-panel.pdf-ready-panel {
+  inset: auto;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(400px, calc(100vw - 32px));
+  border-radius: 18px;
+  background: #fff;
+  padding: 24px 22px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, .35);
+}
+.pdf-ready-panel h3 { margin: 0 0 8px; font-size: 19px; color: var(--ink); }
+.pdf-ready-panel p { margin: 0 0 18px; font-size: 13.5px; color: var(--ink-soft); line-height: 1.5; }
+.pdf-ready-actions { display: flex; flex-direction: column; gap: 10px; }
+.pdf-ready-actions .btn { height: 44px; font-size: 15px; border-radius: 10px; }
+
 /* ---------------- Toast ---------------- */
 .toast {
   position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
@@ -1055,8 +1072,10 @@ body {
   .app-header {
     padding: 0 12px;
     gap: 10px;
+    flex-wrap: nowrap;
   }
-  .brand { gap: 9px; flex: 1; min-width: 0; }
+  .brand { gap: 9px; flex: 1; min-width: 0; overflow: hidden; }
+  .brand-text { min-width: 0; overflow: hidden; }
   .brand-logo {
     width: 34px; height: 34px; border-radius: 9px; font-size: 13px;
   }
