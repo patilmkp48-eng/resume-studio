@@ -14,7 +14,7 @@
   <meta property="og:description" content="Create a professional resume online for free with 288 designs for every career stage." />
   <meta property="og:url" content="https://patilmkp48-eng.github.io/resume-studio/" />
   <meta property="og:type" content="website" />
-  <link rel="stylesheet" href="css/styles.css?v=3" />
+  <link rel="stylesheet" href="css/styles.css?v=5" />
 </head>
 <body>
   <!-- ============ HERO / LANDING HEADER ============ -->
@@ -171,16 +171,11 @@
     </div>
   </div>
 
-  <!-- ============ PDF READY MODAL ============ -->
-  <div id="pdfReadyModal" class="modal" aria-hidden="true">
-    <div class="modal-backdrop" data-close-pdf></div>
-    <div class="modal-panel pdf-ready-panel">
-      <h3>Your Resume PDF is Ready</h3>
-      <p>Tap below to save or print your resume as PDF.</p>
-      <div class="pdf-ready-actions">
-        <button id="confirmPdfBtn" class="btn btn-primary" type="button">Save / Print PDF</button>
-        <button class="btn btn-ghost" type="button" data-close-pdf>Cancel</button>
-      </div>
+  <!-- ============ PDF GENERATING OVERLAY ============ -->
+  <div id="pdfLoading" class="pdf-loading" aria-hidden="true">
+    <div class="pdf-loading-card">
+      <div class="pdf-spinner"></div>
+      <p>Generating your PDF…</p>
     </div>
   </div>
 
@@ -190,9 +185,10 @@
   <!-- ============ PRINT AREA (PDF output) ============ -->
   <div id="printArea" class="print-area" aria-hidden="true"></div>
 
-  <script src="js/data.js?v=3"></script>
-  <script src="js/templates.js?v=3"></script>
-  <script src="js/app.js?v=3"></script>
-  <script src="js/ads.js?v=3"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
+  <script src="js/data.js?v=5"></script>
+  <script src="js/templates.js?v=5"></script>
+  <script src="js/app.js?v=5"></script>
+  <script src="js/ads.js?v=5"></script>
 </body>
 </html>

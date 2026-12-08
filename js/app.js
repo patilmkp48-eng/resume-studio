@@ -422,6 +422,27 @@ function importJSON(file) {
   reader.readAsText(file);
 }
 
+let html2pdfPromise = null;
+function loadHtml2Pdf() {
+  if (window.html2pdf) return Promise.resolve(window.html2pdf);
+  if (html2pdfPromise) return html2pdfPromise;
+  html2pdfPromise = new Promise((resolve, reject) => {
+    const existing = document.querySelector('script[src*="html2pdf"]');
+    if (existing) {
+      existing.addEventListener("load", () => resolve(window.html2pdf));
+      existing.addEventListener("error", () => reject(new Error("Failed to load html2pdf")));
+      setTimeout(() => (window.html2pdf ? resolve(window.html2pdf) : reject(new Error("Timeout"))), 6000);
+      return;
+    }
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
+    s.onload = () => resolve(window.html2pdf);
+    s.onerror = () => reject(new Error("Failed to load html2pdf"));
+    document.head.appendChild(s);
+  });
+  return html2pdfPromise;
+}
+
 function runPrintPDF() {
   const tpl = getTpl(cur().templateId);
   const prof = getProfile(cur().profile);
@@ -437,31 +458,83 @@ function runPrintPDF() {
   </table>`;
   const restore = () => { document.title = prevTitle; };
   window.addEventListener("afterprint", restore, { once: true });
-  setTimeout(() => {
-    window.print();
-    setTimeout(restore, 1000);
-  }, 60);
+  // Call window.print() synchronously inside the click handler so mobile/iOS browsers allow it.
+  window.print();
+  setTimeout(restore, 1000);
 }
 
-function openPdfReadyModal() {
-  const m = $("pdfReadyModal");
-  if (!m) { runPrintPDF(); return; }
-  m.classList.add("open");
-  m.setAttribute("aria-hidden", "false");
-}
-function closePdfReadyModal() {
-  const m = $("pdfReadyModal");
-  if (!m) return;
-  m.classList.remove("open");
-  m.setAttribute("aria-hidden", "true");
+async function downloadMobilePDF() {
+  const overlay = $("pdfLoading");
+  let stage = null;
+  if (overlay) {
+    overlay.classList.add("open");
+    overlay.setAttribute("aria-hidden", "false");
+  }
+  try {
+    const h2p = await loadHtml2Pdf();
+    if (!h2p) throw new Error("html2pdf unavailable");
+
+    const tpl = getTpl(cur().templateId);
+    const prof = getProfile(cur().profile);
+    const cleanName = (data.personal.fullName || cur().name || "Resume").trim().replace(/[^\w\- ]+/g, "").replace(/\s+/g, "_") || "Resume";
+    const html = renderResume(data, tpl, new Set(prof.sections), prof.titles || null);
+
+    stage = document.createElement("div");
+    stage.className = "pdf-render-stage";
+    stage.innerHTML = html;
+    document.body.appendChild(stage);
+
+    if (document.fonts && document.fonts.ready) {
+      await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 700))]);
+    }
+    const imgs = Array.from(stage.querySelectorAll("img"));
+    if (imgs.length) {
+      await Promise.race([
+        Promise.all(imgs.map((img) => img.complete ? null : new Promise((r) => { img.onload = r; img.onerror = r; }))),
+        new Promise((r) => setTimeout(r, 1200))
+      ]);
+    }
+
+    const target = stage.querySelector(".resume") || stage;
+    await h2p().set({
+      margin: 0,
+      filename: cleanName + ".pdf",
+      image: { type: "jpeg", quality: 0.96 },
+      html2canvas: {
+        scale: 2,
+        useCORS: true,
+        allowTaint: false,
+        backgroundColor: "#ffffff",
+        scrollX: 0,
+        scrollY: 0,
+        windowWidth: 794
+      },
+      jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+      pagebreak: { mode: ["css", "legacy"] }
+    }).from(target).save();
+
+    toast("PDF downloaded");
+  } catch (err) {
+    console.error("Mobile PDF download fallback:", err);
+    if (overlay) {
+      overlay.classList.remove("open");
+      overlay.setAttribute("aria-hidden", "true");
+    }
+    if (stage) { stage.remove(); stage = null; }
+    runPrintPDF();
+    return;
+  } finally {
+    if (stage) stage.remove();
+    if (overlay) {
+      overlay.classList.remove("open");
+      overlay.setAttribute("aria-hidden", "true");
+    }
+  }
 }
 
 function downloadPDF() {
-  const openedAd = window.ResumeAds && typeof window.ResumeAds.triggerDownloadAd === "function"
-    ? window.ResumeAds.triggerDownloadAd()
-    : false;
-  if (openedAd) {
-    openPdfReadyModal();
+  if (window.innerWidth <= 820) {
+    downloadMobilePDF();
     return;
   }
   runPrintPDF();
@@ -608,18 +681,10 @@ function bind() {
     }
   });
   tplSearch.addEventListener("input", buildGallery);
-  $("pdfReadyModal")?.addEventListener("click", (e) => {
-    if (e.target.closest("[data-close-pdf]")) closePdfReadyModal();
-  });
-  $("confirmPdfBtn")?.addEventListener("click", () => {
-    closePdfReadyModal();
-    runPrintPDF();
-  });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       closeGallery();
       closeMobileMenu();
-      closePdfReadyModal();
     }
   });
 

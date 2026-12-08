@@ -369,22 +369,38 @@ body {
 .btn-ghost { background: #eef2fb; color: var(--brand); border-color: var(--line); }
 .btn-ghost:hover { background: #e2e9fa; }
 
-/* ---------------- PDF Ready Modal ---------------- */
-.modal-panel.pdf-ready-panel {
-  inset: auto;
-  top: 50%; left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(400px, calc(100vw - 32px));
-  border-radius: 18px;
-  background: #fff;
-  padding: 24px 22px;
-  text-align: center;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, .35);
+/* ---------------- PDF Generating Overlay & Stage ---------------- */
+.pdf-loading {
+  position: fixed; inset: 0; z-index: 9999;
+  display: none; align-items: center; justify-content: center;
+  background: rgba(15, 23, 42, .55);
+  backdrop-filter: blur(3px);
 }
-.pdf-ready-panel h3 { margin: 0 0 8px; font-size: 19px; color: var(--ink); }
-.pdf-ready-panel p { margin: 0 0 18px; font-size: 13.5px; color: var(--ink-soft); line-height: 1.5; }
-.pdf-ready-actions { display: flex; flex-direction: column; gap: 10px; }
-.pdf-ready-actions .btn { height: 44px; font-size: 15px; border-radius: 10px; }
+.pdf-loading.open { display: flex; }
+.pdf-loading-card {
+  background: #fff; color: var(--ink);
+  border-radius: 16px; padding: 22px 26px;
+  text-align: center; box-shadow: 0 20px 50px rgba(15, 23, 42, .3);
+  min-width: 210px;
+}
+.pdf-loading-card p { margin: 12px 0 0; font-size: 14px; font-weight: 600; }
+.pdf-spinner {
+  width: 34px; height: 34px; margin: 0 auto;
+  border: 3.5px solid #e2e8f0; border-top-color: var(--brand-2);
+  border-radius: 50%; animation: pdfSpin .75s linear infinite;
+}
+@keyframes pdfSpin { to { transform: rotate(360deg); } }
+
+.pdf-render-stage {
+  position: fixed; left: 0; top: 0; z-index: 9998;
+  width: 210mm; background: #fff; pointer-events: none;
+}
+.pdf-render-stage .resume,
+.pdf-render-stage .r-page,
+.pdf-render-stage .r-cols {
+  min-height: 296mm !important;
+  box-shadow: none !important;
+}
 
 /* ---------------- Toast ---------------- */
 .toast {
@@ -1335,7 +1351,7 @@ body {
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
   .app-header, .app-body, .modal, .toast, .ad-slot,
-  .mobile-nav, .mobile-menu-backdrop { display: none !important; }
+  .mobile-nav, .mobile-menu-backdrop, .pdf-loading, .pdf-render-stage { display: none !important; }
   .print-area {
     position: static; left: 0; display: block; width: auto;
   }

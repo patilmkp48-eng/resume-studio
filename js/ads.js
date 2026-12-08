@@ -28,7 +28,6 @@ const ADS_CONFIG = {
 
   adsterra: {
     scriptBase: "https://bauval.org/22/",
-    smartlink: "https://auctionr.org/4/a84e9f70e122db3eb10c56f263033a46",
     keys: {
       top: "a196f31b6d5eb23c9b75206ac00bff8a",
       editor: "0d953135dfdd5f95432d7445763bf67e",
@@ -160,23 +159,7 @@ const ADS_CONFIG = {
     }
   }
 
-  const DL_AD_KEY = "resumeStudio.dlAdAt";
-  const DL_AD_COOLDOWN_MS = 10 * 60 * 1000;
-
-  function triggerDownloadAd() {
-    if (!cfg.enabled || cfg.network !== "adsterra") return false;
-    const url = (cfg.adsterra && cfg.adsterra.smartlink || "").trim();
-    if (!url) return false;
-    try {
-      const last = Number(sessionStorage.getItem(DL_AD_KEY) || 0);
-      if (last && Date.now() - last < DL_AD_COOLDOWN_MS) return false;
-      sessionStorage.setItem(DL_AD_KEY, String(Date.now()));
-    } catch (e) {}
-    const win = window.open(url, "_blank", "noopener,noreferrer");
-    return !!win;
-  }
-
-  window.ResumeAds = { init: init, config: cfg, triggerDownloadAd: triggerDownloadAd };
+  window.ResumeAds = { init: init, config: cfg };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();
